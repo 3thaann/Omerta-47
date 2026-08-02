@@ -128,6 +128,11 @@ bruyamment dans la console sans faire tomber le boot complet.
   d'un seed partagé — changer `Config.Eclipse.Seed` après le lancement
   rebattrait les cartes pour tous les serveurs simultanément.
   Bascule : `Config.Eclipse.Synchronised = false`.
+
+  **Décision actée : version synchronisée**, plus une commande admin
+  `force-eclipse` livrée en Phase 2 pour déclencher une éclipse à la demande —
+  sans quoi tester la fonctionnalité reviendrait à attendre un tirage à 8 % par
+  cycle de 100 minutes.
 - Les changements de phase/éclipse sont **répliqués aux clients** pour les
   visuels (Lighting + skybox via `TweenService`) et le HUD. **Le serveur reste
   la source de vérité pour les multiplicateurs** — le client n'en calcule aucun.
@@ -146,11 +151,29 @@ bruyamment dans la console sans faire tomber le boot complet.
 
 ### 3.E — Persistance
 
-- Profil **verrouillé par session** (session-lock), autosave périodique,
-  sauvegarde sur `BindToClose`, `pcall` + retry sur chaque appel DataStore,
-  **migration de version du schéma** (`Config.Data.SchemaVersion`).
-- **Snapshots** : un DataStore séparé (`Config.Data.SnapshotStoreName`), clé
-  `userId_snapshotId`. Le profil principal ne garde que des **métadonnées
+**Décision actée : ProfileStore, encapsulé derrière un `DataService` maison.**
+
+- **ProfileStore** (successeur de ProfileService, même auteur) est vendoré comme
+  `ModuleScript` dans `src/ReplicatedStorage/Shared/Packages/`. Il embarque déjà
+  ses types Luau : aucune couche de types à réécrire, `Types.PlayerData` sert
+  d'annotation du profil.
+- **`DataService` est la seule interface** avec la persistance pour le reste du
+  code. ProfileStore reste **caché derrière** : aucun autre service ne le
+  requiert. `DataService` suit le pattern `Init` / `Start` comme tous les autres.
+  Conséquence pratique : si ProfileStore doit être remplacé un jour, un seul
+  fichier change.
+- Profil **verrouillé par session** (session-lock, fourni par ProfileStore),
+  autosave périodique, sauvegarde sur `BindToClose`, `pcall` + retry sur chaque
+  appel DataStore.
+- **La migration de version du schéma est du ressort de `DataService`**, pas de
+  ProfileStore : `Config.Data.SchemaVersion` est comparé au chargement et les
+  profils plus anciens passent par une chaîne de migrations.
+- **Snapshots : store SÉPARÉ, sans ProfileStore.** Un simple wrapper `DataStore`
+  avec `pcall` + retry (`Config.Data.SnapshotStoreName`), clé
+  `userId_snapshotId`. Justification : ce sont des **blobs append-only par
+  userId**, pas de l'état de session — le session-lock, l'autosave et la
+  réconciliation de ProfileStore n'ont aucun sens pour eux et coûteraient des
+  requêtes pour rien. Le profil principal ne garde que des **métadonnées
   légères** (`Types.SnapshotMeta` : id, timestamp, label, nombre de Blooms).
 - Sérialisation **minimale** : voir `Types.SerializedBloom` — clés d'une lettre,
   éléments/raretés/mutations en index entiers (`serialIndex` dans `Config`),
@@ -217,7 +240,8 @@ aetherbloom/
     │   │   ├── Config.luau          # toutes les constantes de balance
     │   │   ├── Framework.luau       # pattern de services (Init / Start)
     │   │   ├── Signal.luau
-    │   │   └── Net.luau             # remotes typés + rate limit
+    │   │   ├── Net.luau             # remotes typés + rate limit
+    │   │   └── Packages/            # (Phase 1) ProfileStore vendoré
     │   └── Remotes/                 # *.model.json → RemoteEvent / RemoteFunction
     ├── ServerScriptService/
     │   ├── init.server.luau         # bootstrapper serveur
