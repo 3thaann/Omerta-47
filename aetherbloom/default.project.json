@@ -1,0 +1,25 @@
+{
+  "name": "Aetherbloom",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/ReplicatedStorage/Shared" },
+      "Remotes": { "$path": "src/ReplicatedStorage/Remotes" }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Aetherbloom": { "$path": "src/ServerScriptService" }
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Aetherbloom": { "$path": "src/StarterPlayer/StarterPlayerScripts" }
+      }
+    }
+  }
+}

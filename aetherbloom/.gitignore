@@ -1,0 +1,16 @@
+# Rojo / luau-lsp generated
+sourcemap.json
+
+# Place files built locally (never commit binaries)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx
+
+# selene's generated Roblox standard library
+roblox.yml
+
+# Rokit local tool cache
+.rokit/

@@ -1,0 +1,6 @@
+std = "roblox"
+
+[lints]
+# Luau's own strict type checker already catches misuse of shadowed names, and
+# the Init/Start service pattern shadows `self` by design.
+shadowing = "allow"
